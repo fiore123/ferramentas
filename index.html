@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferramentas de Produtividade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide-react@latest/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/duration.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/isSameOrBefore.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        @media (prefers-color-scheme: dark) {
+            input[type="date"]::-webkit-calendar-picker-indicator,
+            input[type="time"]::-webkit-calendar-picker-indicator {
+                filter: invert(0.8);
+            }
+        }
+        .result-card {
+            background-color: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease-in-out;
+            transform: scale(0.95);
+            opacity: 0;
+            max-height: 0;
+            overflow: hidden;
+        }
+        .result-card.show {
+            transform: scale(1);
+            opacity: 1;
+            max-height: 500px;
+        }
+        .tab-button.active {
+            border-bottom-width: 2px;
+            border-color: #3b82f6;
+            color: #3b82f6;
+            font-weight: 600;
+        }
+        .tab-button {
+            border-bottom-width: 2px;
+            border-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen flex items-center justify-center p-4 antialiased">
+
+    <main class="w-full max-w-2xl mx-auto">
+        <div class="bg-white dark:bg-gray-800 p-6 sm:p-8 rounded-2xl shadow-xl">
+            
+            <div class="text-center mb-6">
+                <div class="flex justify-center items-center mb-4">
+                    <svg data-lucide="briefcase" class="w-10 h-10 text-blue-600 dark:text-blue-500"></svg>
+                </div>
+                <h1 class="text-3xl font-bold tracking-tight">Ferramentas de Produtividade</h1>
+                <p class="text-gray-600 dark:text-gray-400 mt-2">Um kit de ferramentas para seus projetos.</p>
+            </div>
+
+            <div class="mb-6 border-b border-gray-200 dark:border-gray-700">
+                <nav class="-mb-px flex justify-center space-x-4 sm:space-x-6" aria-label="Abas">
+                    <button id="tab-diff" class="tab-button active py-3 px-4 text-center text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" aria-current="page">
+                        Diferença
+                    </button>
+                    <button id="tab-deadline" class="tab-button py-3 px-4 text-center text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+                        Prazo
+                    </button>
+                    <button id="tab-percent" class="tab-button py-3 px-4 text-center text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+                        Porcentagem
+                    </button>
+                </nav>
+            </div>
+
+            <div id="calculator-diff">
+                <form id="date-form-diff" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <fieldset class="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+                            <legend class="text-lg font-semibold text-blue-700 dark:text-blue-500 px-2">
+                                <span class="flex items-center gap-2"><svg data-lucide="calendar-plus" class="w-5 h-5"></svg> Início</span>
+                            </legend>
+                            <div class="space-y-4 mt-2">
+                                <div>
+                                    <label for="start-date" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Data Inicial</label>
+                                    <input type="date" id="start-date" required class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div>
+                                    <label for="start-time" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Hora Inicial</label>
+                                    <input type="time" id="start-time" required class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                            </div>
+                        </fieldset>
+                        <fieldset class="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+                            <legend class="text-lg font-semibold text-blue-700 dark:text-blue-500 px-2">
+                                <span class="flex items-center gap-2"><svg data-lucide="calendar-check" class="w-5 h-5"></svg> Fim</span>
+                            </legend>
+                            <div class="space-y-4 mt-2">
+                                <div>
+                                    <label for="end-date" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Data Final</label>
+                                    <input type="date" id="end-date" required class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div>
+                                    <label for="end-time" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Hora Final</label>
+                                    <input type="time" id="end-time" required class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                            </div>
+                        </fieldset>
+                    </div>
+
+                    <div class="flex items-center justify-center pt-2">
+                        <input type="checkbox" id="business-days-only" class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                        <label for="business-days-only" class="ml-2 block text-sm font-medium text-gray-900 dark:text-gray-300">
+                            Calcular apenas dias úteis (Seg-Sex)
+                        </label>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button type="submit" class="w-full flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">
+                            <svg data-lucide="calculator" class="w-5 h-5"></svg>
+                            Calcular Diferença
+                        </button>
+                        <button type="button" id="reset-button-diff" class="w-full sm:w-auto bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium py-3 px-6 rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-gray-400">
+                            Limpar
+                        </button>
+                    </div>
+                </form>
+
+                <div id="result-container-diff" class="mt-8"></div>
+                <div id="error-message-diff" class="hidden mt-6 text-center text-red-500 dark:text-red-400 font-medium p-3 bg-red-100 dark:bg-red-900 border border-red-300 dark:border-red-700 rounded-lg"></div>
+            </div>
+
+            <div id="calculator-deadline" class="hidden">
+                <form id="date-form-deadline" class="space-y-6">
+                    <fieldset class="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <legend class="text-lg font-semibold text-blue-700 dark:text-blue-500 px-2">
+                            <span class="flex items-center gap-2"><svg data-lucide="calendar-plus" class="w-5 h-5"></svg> Ponto de Partida</span>
+                        </legend>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                            <div>
+                                <label for="start-date-deadline" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Data Inicial</label>
+                                <input type="date" id="start-date-deadline" required class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label for="start-time-deadline" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Hora Inicial</Vlabel>
+                                <input type="time" id="start-time-deadline" required class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <legend class="text-lg font-semibold text-blue-700 dark:text-blue-500 px-2">
+                            <span class="flex items-center gap-2"><svg data-lucide="timer" class="w-5 h-5"></svg> Duração do Prazo</span>
+                        </legend>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-2">
+                            <div>
+                                <label for="duration-days" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Dias</label>
+                                <input type="number" id="duration-days" min="0" placeholder="0" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label for="duration-weeks" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Semanas</label>
+                                <input type="number" id="duration-weeks" min="0" placeholder="0" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label for="duration-months" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Meses</e</label>
+                                <input type="number" id="duration-months" min="0" placeholder="0" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                        <div>
+                            <span class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Operação</span>
+                            <div class="flex rounded-lg shadow-sm">
+                                <button type="button" id="op-add" class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-l-md border border-blue-600 font-medium">Adicionar</button>
+                                <button type="button" id="op-subtract" class="flex-1 px-4 py-2 bg-white dark:bg-gray-700 border-t border-b border-r border-gray-300 dark:border-gray-600 rounded-r-md font-medium text-gray-700 dark:text-gray-300">Subtrair</button>
+                                <input type="hidden" id="operation" value="add">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-center md:justify-start md:pt-6">
+                            <input type="checkbox" id="business-days-only-deadline" class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                            <label for="business-days-only-deadline" class="ml-2 block text-sm font-medium text-gray-900 dark:text-gray-300">
+                                Contar apenas dias úteis (Seg-Sex)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button type="submit" class="w-full flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200 shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">
+                            <svg data-lucide="calculator" class="w-5 h-5"></svg>
+                            Calcular Prazo
+                        </button>
+                        <button type="button" id="reset-button-deadline" class="w-full sm:w-auto bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium py-3 px-6 rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-gray-400">
+                            Limpar
+                        </button>
+                    </div>
+                </form>
+                
+                <div id="result-container-deadline" class="mt-8"></div>
+                <div id="error-message-deadline" class="hidden mt-6 text-center text-red-500 dark:text-red-400 font-medium p-3 bg-red-100 dark:bg-red-900 border border-red-300 dark:border-red-700 rounded-lg"></div>
+            </div>
+
+            <div id="calculator-percent" class="hidden">
+                <div class="space-y-8">
+                    
+                    <form id="form-percent-1" class="space-y-4">
+                        <fieldset class="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+                            <legend class="text-lg font-semibold text-blue-700 dark:text-blue-500 px-2">
+                                <span class="flex items-center gap-2"><svg data-lucide="percent" class="w-5 h-5"></svg> Valor da Porcentagem</span>
+                            </legend>
+                            <div class="flex flex-col sm:flex-row items-center gap-4 mt-3">
+                                <span class="text-lg">Quanto é</span>
+                                <input type="number" id="percent-val-1" step="any" placeholder="25" required class="w-full sm:w-24 px-4 py-2 text-center border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <span class="text-lg">% de</span>
+                                <input type="number" id="base-val-1" step="any" placeholder="150" required class="w-full sm:w-32 px-4 py-2 text-center border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <span class="text-lg">?</span>
+                            </div>
+                            <div class="flex justify-center gap-4 mt-5">
+                                <button type="submit" class="flex-1 flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200 shadow-md">Calcular</button>
+                                <button type="button" id="reset-percent-1" class="bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium py-2 px-4 rounded-lg transition duration-200">Limpar</button>
+                            </div>
+                            <div id="result-percent-1" class="mt-4 text-center text-2xl font-bold text-blue-800 dark:text-blue-300 h-8"></div>
+                        </fieldset>
+                    </form>
+
+                    <form id="form-percent-2" class="space-y-4">
+                        <fieldset class="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+                            <legend class="text-lg font-semibold text-blue-700 dark:text-blue-500 px-2">
+                                <span class="flex items-center gap-2"><svg data-lucide="pie-chart" class="w-5 h-5"></svg> Proporção (de Conclusão)</span>
+                            </legend>
+                            <div class="flex flex-col sm:flex-row items-center gap-4 mt-3">
+                                <input type="number" id="part-val-2" step="any" placeholder="15" required class="w-full sm:w-24 px-4 py-2 text-center border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <span class="text-lg">é qual % de</span>
+                                <input type="number" id="whole-val-2" step="any" placeholder="60" required class="w-full sm:w-24 px-4 py-2 text-center border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <span class="text-lg">?</span>
+                            </div>
+                            <div class="flex justify-center gap-4 mt-5">
+                                <button type="submit" class="flex-1 flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200 shadow-md">Calcular</button>
+                                <button type="button" id="reset-percent-2" class="bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium py-2 px-4 rounded-lg transition duration-200">Limpar</button>
+                            </div>
+                            <div id="result-percent-2" class="mt-4 text-center text-2xl font-bold text-blue-800 dark:text-blue-300 h-8"></div>
+                        </fieldset>
+                    </form>
+
+                    <form id="form-percent-3" class="space-y-4">
+                        <fieldset class="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+                            <legend class="text-lg font-semibold text-blue-700 dark:text-blue-500 px-2">
+                                <span class="flex items-center gap-2"><svg data-lucide="trending-up" class="w-5 h-5"></svg> Variação Percentual</span>
+                            </legend>
+                            <div class="flex flex-col sm:flex-row items-center gap-4 mt-3">
+                                <span class="text-lg">De</span>
+                                <input type="number" id="initial-val-3" step="any" placeholder="8000" required class="w-full sm:w-32 px-4 py-2 text-center border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <span class="text-lg">para</span>
+                                <input type="number" id="final-val-3" step="any" placeholder="9200" required class="w-full sm:w-32 px-4 py-2 text-center border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <span class="text-lg">?</span>
+                            </div>
+                            <div class="flex justify-center gap-4 mt-5">
+                                <button type="submit" class="flex-1 flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200 shadow-md">Calcular</button>
+                                <button type="button" id="reset-percent-3" class="bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium py-2 px-4 rounded-lg transition duration-200">Limpar</button>
+                            </div>
+                            <div id="result-percent-3" class="mt-4 text-center text-2xl font-bold h-8"></div>
+                        </fieldset>
+                    </form>
+
+                </div>
+            </div>
+            
+        </div>
+    </main>
+
+    <script>
+        dayjs.extend(dayjs_plugin_duration);
+        dayjs.extend(dayjs_plugin_isSameOrBefore);
+
+        const tabDiff = document.getElementById('tab-diff');
+        const tabDeadline = document.getElementById('tab-deadline');
+        const tabPercent = document.getElementById('tab-percent');
+        
+        const calculatorDiff = document.getElementById('calculator-diff');
+        const calculatorDeadline = document.getElementById('calculator-deadline');
+        const calculatorPercent = document.getElementById('calculator-percent');
+
+        function switchTab(activeTab, activeCalc) {
+            [tabDiff, tabDeadline, tabPercent].forEach(tab => tab.classList.remove('active'));
+            [calculatorDiff, calculatorDeadline, calculatorPercent].forEach(calc => calc.classList.add('hidden'));
+            
+            activeTab.classList.add('active');
+            activeCalc.classList.remove('hidden');
+        }
+
+        tabDiff.addEventListener('click', () => switchTab(tabDiff, calculatorDiff));
+        tabDeadline.addEventListener('click', () => switchTab(tabDeadline, calculatorDeadline));
+        tabPercent.addEventListener('click', () => switchTab(tabPercent, calculatorPercent));
+
+        const formDiff = document.getElementById('date-form-diff');
+        const startDateInput = document.getElementById('start-date');
+        const startTimeInput = document.getElementById('start-time');
+        const endDateInput = document.getElementById('end-date');
+        const endTimeInput = document.getElementById('end-time');
+        const businessDaysOnly = document.getElementById('business-days-only');
+        const resultContainerDiff = document.getElementById('result-container-diff');
+        const errorMessageDiff = document.getElementById('error-message-diff');
+        const resetButtonDiff = document.getElementById('reset-button-diff');
+
+        function setDefaultDateTimeDiff() {
+            const now = dayjs();
+            startDateInput.value = now.format('YYYY-MM-DD');
+            startTimeInput.value = now.format('HH:mm');
+            endDateInput.value = now.add(1, 'day').format('YYYY-MM-DD');
+            endTimeInput.value = now.format('HH:mm');
+        }
+
+        function showErrorDiff(message) {
+            errorMessageDiff.textContent = message;
+            errorMessageDiff.classList.remove('hidden');
+            resultContainerDiff.innerHTML = '';
+        }
+
+        function displayResultDiff(duration) {
+            errorMessageDiff.classList.add('hidden');
+            resultContainerDiff.innerHTML = '';
+
+            const totalDays = duration.asDays();
+            const totalHours = duration.asHours();
+            const days = Math.floor(totalDays);
+            const hours = duration.hours();
+            const minutes = duration.minutes();
+
+            const card = document.createElement('div');
+            card.className = 'result-card dark:bg-gray-800 border border-gray-200 dark:border-gray-700';
+            card.innerHTML = `
+                <h2 class="text-xl font-semibold text-center mb-6 text-gray-800 dark:text-gray-100">Resultado do Cálculo</h2>
+                <div class="space-y-4">
+                    <div class="text-center p-4 bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-800 rounded-lg">
+                        <div class="text-sm uppercase text-blue-600 dark:text-blue-400 font-semibold">Diferença Total</div>
+                        <div class="text-3xl font-bold text-blue-800 dark:text-blue-300 mt-1">${days}d ${hours}h ${minutes}m</div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-center">
+                        <div class="p-3 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                            <div class="text-sm text-gray-600 dark:text-gray-400">Total em Dias</div>
+                            <div class="text-lg font-semibold text-gray-900 dark:text-white">${totalDays.toFixed(2)}</div>
+                        </div>
+                        <div class="p-3 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                            <div class="text-sm text-gray-600 dark:text-gray-400">Total em Horas</div>
+                            <div class="text-lg font-semibold text-gray-900 dark:text-white">${totalHours.toFixed(2)}</div>
+                        </div>
+                    </div>
+                </div>`;
+            
+            resultContainerDiff.appendChild(card);
+            setTimeout(() => { card.classList.add('show'); }, 10);
+        }
+
+        function displayBusinessDaysResultDiff(businessDaysCount) {
+            errorMessageDiff.classList.add('hidden');
+            resultContainerDiff.innerHTML = '';
+
+            const card = document.createElement('div');
+            card.className = 'result-card dark:bg-gray-800 border border-gray-200 dark:border-gray-700';
+            card.innerHTML = `
+                <h2 class="text-xl font-semibold text-center mb-6 text-gray-800 dark:text-gray-100">Resultado de Dias Úteis</h2>
+                <div class="space-y-4">
+                    <div class="text-center p-4 bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-800 rounded-lg">
+                        <div class="text-sm uppercase text-blue-600 dark:text-blue-400 font-semibold">Total de Dias Úteis</div>
+                        <div class="text-3xl font-bold text-blue-800 dark:text-blue-300 mt-1">${businessDaysCount} dia(s)</div>
+                    </div>
+                    <p class="text-center text-xs text-gray-500 dark:text-gray-400 px-4">*Calculado com base nos dias de Segunda a Sexta, incluindo as datas de início e fim. As horas são desconsideradas.</p>
+                </div>`;
+            
+            resultContainerDiff.appendChild(card);
+            setTimeout(() => { card.classList.add('show'); }, 10);
+        }
+
+        formDiff.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const calculateBusinessDays = businessDaysOnly.checked;
+
+            if (calculateBusinessDays) {
+                const startDate = dayjs(startDateInput.value);
+                const endDate = dayjs(endDateInput.value);
+                if (!startDate.isValid() || !endDate.isValid()) { showErrorDiff('Por favor, insira datas válidas.'); return; }
+                if (endDate.isBefore(startDate)) { showErrorDiff('A data final deve ser posterior à data inicial.'); return; }
+
+                let businessDaysCount = 0;
+                let current = startDate;
+                while (current.isSameOrBefore(endDate)) {
+                    const dayOfWeek = current.day();
+                    if (dayOfWeek > 0 && dayOfWeek < 6) { businessDaysCount++; }
+                    current = current.add(1, 'day');
+                }
+                displayBusinessDaysResultDiff(businessDaysCount);
+            } else {
+                const startDateTime = dayjs(`${startDateInput.value}T${startTimeInput.value}`);
+                const endDateTime = dayjs(`${endDateInput.value}T${endTimeInput.value}`);
+                if (!startDateTime.isValid() || !endDateTime.isValid()) { showErrorDiff('Por favor, insira datas e horas válidas.'); return; }
+                if (endDateTime.isBefore(startDateTime)) { showErrorDiff('A data/hora final deve ser posterior à data/hora inicial.'); return; }
+                const duration = dayjs.duration(endDateTime.diff(startDateTime));
+                displayResultDiff(duration);
+            }
+        });
+
+        resetButtonDiff.addEventListener('click', () => {
+            formDiff.reset();
+            resultContainerDiff.innerHTML = '';
+            errorMessageDiff.classList.add('hidden');
+            setDefaultDateTimeDiff();
+        });
+
+        const formDeadline = document.getElementById('date-form-deadline');
+        const startDateDeadline = document.getElementById('start-date-deadline');
+        const startTimeDeadline = document.getElementById('start-time-deadline');
+        const durationDays = document.getElementById('duration-days');
+        const durationWeeks = document.getElementById('duration-weeks');
+        const durationMonths = document.getElementById('duration-months');
+        const opAdd = document.getElementById('op-add');
+        const opSubtract = document.getElementById('op-subtract');
+        const operation = document.getElementById('operation');
+        const businessDaysOnlyDeadline = document.getElementById('business-days-only-deadline');
+        const resetButtonDeadline = document.getElementById('reset-button-deadline');
+        const resultContainerDeadline = document.getElementById('result-container-deadline');
+        const errorMessageDeadline = document.getElementById('error-message-deadline');
+        
+        function setDefaultDateTimeDeadline() {
+            const now = dayjs();
+            startDateDeadline.value = now.format('YYYY-MM-DD');
+            startTimeDeadline.value = now.format('HH:mm');
+        }
+
+        function showErrorDeadline(message) {
+            errorMessageDeadline.textContent = message;
+            errorMessageDeadline.classList.remove('hidden');
+            resultContainerDeadline.innerHTML = '';
+        }
+
+        function displayDeadlineResult(finalDate, finalTime) {
+            errorMessageDeadline.classList.add('hidden');
+            resultContainerDeadline.innerHTML = '';
+            
+            const card = document.createElement('div');
+            card.className = 'result-card dark:bg-gray-800 border border-gray-200 dark:border-gray-700';
+            card.innerHTML = `
+                <h2 class="text-xl font-semibold text-center mb-6 text-gray-800 dark:text-gray-100">Data Final Calculada</h2>
+                <div class="text-center p-4 bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-800 rounded-lg">
+                    <div class="text-sm uppercase text-blue-600 dark:text-blue-400 font-semibold">O prazo terminará em</div>
+                    <div class="text-3xl font-bold text-blue-800 dark:text-blue-300 mt-1">
+                        ${finalDate} <span class="text-2xl text-gray-600 dark:text-gray-400">às ${finalTime}</span>
+                    </div>
+                </div>`;
+            
+            resultContainerDeadline.appendChild(card);
+            setTimeout(() => { card.classList.add('show'); }, 10);
+        }
+
+        opAdd.addEventListener('click', () => {
+            operation.value = 'add';
+            opAdd.classList.add('bg-blue-600', 'text-white');
+            opAdd.classList.remove('bg-white', 'dark:bg-gray-700', 'text-gray-700', 'dark:text-gray-300');
+            opSubtract.classList.remove('bg-blue-600', 'text-white');
+            opSubtract.classList.add('bg-white', 'dark:bg-gray-700', 'text-gray-700', 'dark:text-gray-300');
+        });
+        opSubtract.addEventListener('click', () => {
+            operation.value = 'subtract';
+            opSubtract.classList.add('bg-blue-600', 'text-white');
+            opSubtract.classList.remove('bg-white', 'dark:bg-gray-700', 'text-gray-700', 'dark:text-gray-300');
+            opAdd.classList.remove('bg-blue-600', 'text-white');
+            opAdd.classList.add('bg-white', 'dark:bg-gray-700', 'text-gray-700', 'dark:text-gray-300');
+        });
+        businessDaysOnlyDeadline.addEventListener('change', () => {
+            const isDisabled = businessDaysOnlyDeadline.checked;
+            durationWeeks.disabled = isDisabled;
+            durationMonths.disabled = isDisabled;
+            durationWeeks.value = '';
+            durationMonths.value = '';
+            if (isDisabled) {
+                durationWeeks.classList.add('bg-gray-200', 'dark:bg-gray-800');
+                durationMonths.classList.add('bg-gray-200', 'dark:bg-gray-800');
+            } else {
+                durationWeeks.classList.remove('bg-gray-200', 'dark:bg-gray-800');
+                durationMonths.classList.remove('bg-gray-200', 'dark:bg-gray-800');
+            }
+        });
+        formDeadline.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const startDate = dayjs(startDateDeadline.value);
+            const startTime = startTimeDeadline.value;
+            const op = operation.value;
+            const direction = op === 'add' ? 1 : -1;
+            const days = parseInt(durationDays.value) || 0;
+            const weeks = parseInt(durationWeeks.value) || 0;
+            const months = parseInt(durationMonths.value) || 0;
+            if (!startDate.isValid()) { showErrorDeadline('Data de partida inválida.'); return; }
+            if (days === 0 && weeks === 0 && months === 0) { showErrorDeadline('Por favor, insira uma duração.'); return; }
+            let finalDate = startDate;
+            if (businessDaysOnlyDeadline.checked) {
+                if (days === 0) { showErrorDeadline('Insira um número de dias úteis.'); return; }
+                let daysToMove = days;
+                let currentDate = startDate;
+                while (daysToMove > 0) {
+                    currentDate = currentDate.add(1 * direction, 'day');
+                    const dayOfWeek = currentDate.day();
+                    if (dayOfWeek > 0 && dayOfWeek < 6) { daysToMove--; }
+                }
+                finalDate = currentDate;
+            } else {
+                const duration = { days: days * direction, weeks: weeks * direction, months: months * direction };
+                finalDate = startDate.add(dayjs.duration(duration));
+            }
+            displayDeadlineResult(finalDate.format('DD/MM/YYYY'), startTime);
+        });
+        resetButtonDeadline.addEventListener('click', () => {
+            formDeadline.reset();
+            resultContainerDeadline.innerHTML = '';
+            errorMessageDeadline.classList.add('hidden');
+            businessDaysOnlyDeadline.dispatchEvent(new Event('change'));
+            setDefaultDateTimeDeadline();
+            operation.value = 'add';
+            opAdd.classList.add('bg-blue-600', 'text-white');
+            opAdd.classList.remove('bg-white', 'dark:bg-gray-700', 'text-gray-700', 'dark:text-gray-300');
+            opSubtract.classList.remove('bg-blue-600', 'text-white');
+            opSubtract.classList.add('bg-white', 'dark:bg-gray-700', 'text-gray-700', 'dark:text-gray-300');
+        });
+
+        const formPercent1 = document.getElementById('form-percent-1');
+        const formPercent2 = document.getElementById('form-percent-2');
+        const formPercent3 = document.getElementById('form-percent-3');
+        
+        const resetPercent1 = document.getElementById('reset-percent-1');
+        const resetPercent2 = document.getElementById('reset-percent-2');
+        const resetPercent3 = document.getElementById('reset-percent-3');
+        
+        const resultPercent1 = document.getElementById('result-percent-1');
+        const resultPercent2 = document.getElementById('result-percent-2');
+        const resultPercent3 = document.getElementById('result-percent-3');
+
+        function formatNumber(num) {
+            if (num % 1 !== 0) {
+                return num.toFixed(2);
+            }
+            return num;
+        }
+
+        formPercent1.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const percent = parseFloat(document.getElementById('percent-val-1').value);
+            const base = parseFloat(document.getElementById('base-val-1').value);
+            if (isNaN(percent) || isNaN(base)) return;
+            
+            const result = (percent / 100) * base;
+            resultPercent1.textContent = formatNumber(result);
+        });
+
+        formPercent2.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const part = parseFloat(document.getElementById('part-val-2').value);
+            const whole = parseFloat(document.getElementById('whole-val-2').value);
+            if (isNaN(part) || isNaN(whole) || whole === 0) return;
+
+            const result = (part / whole) * 100;
+            resultPercent2.textContent = `${formatNumber(result)}%`;
+        });
+
+        formPercent3.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const initial = parseFloat(document.getElementById('initial-val-3').value);
+            const final = parseFloat(document.getElementById('final-val-3').value);
+            if (isNaN(initial) || isNaN(final) || initial === 0) return;
+
+            const variation = ((final - initial) / initial) * 100;
+            const formattedResult = formatNumber(variation);
+
+            if (variation > 0) {
+                resultPercent3.textContent = `Aumento de ${formattedResult}%`;
+                resultPercent3.className = "mt-4 text-center text-2xl font-bold h-8 text-green-600 dark:text-green-500";
+            } else if (variation < 0) {
+                resultPercent3.textContent = `Redução de ${formattedResult.replace('-', '')}%`;
+                resultPercent3.className = "mt-4 text-center text-2xl font-bold h-8 text-red-600 dark:text-red-500";
+            } else {
+                resultPercent3.textContent = `Sem variação`;
+                resultPercent3.className = "mt-4 text-center text-2xl font-bold h-8 text-gray-700 dark:text-gray-300";
+            }
+        });
+
+        resetPercent1.addEventListener('click', () => {
+            formPercent1.reset();
+            resultPercent1.textContent = '';
+        });
+        resetPercent2.addEventListener('click', () => {
+            formPercent2.reset();
+            resultPercent2.textContent = '';
+        });
+        resetPercent3.addEventListener('click', () => {
+            formPercent3.reset();
+            resultPercent3.textContent = '';
+            resultPercent3.className = "mt-4 text-center text-2xl font-bold h-8";
+        });
+
+        window.addEventListener('load', () => {
+            setDefaultDateTimeDiff();
+            setDefaultDateTimeDeadline();
+            lucide.createIcons();
+        });
+
+    </script>
+</body>
+</html>
+
+
